@@ -1,12 +1,11 @@
-"""Issue 2.2: the model loaded from model.json gives the same probabilities as scikit-learn."""
+"""Model (common/inference.py): same probabilities as scikit-learn, outcome and confidence, CSV reading."""
 import csv
 import time
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-from app.inference import InputError, Model
+from common.inference import InputError, Model
 
 from .conftest import ROOT, synthetic_cases, to_csv
 
@@ -27,7 +26,7 @@ def sklearn_pipeline(body):
 
 def test_same_probabilities_as_sklearn(model_body):
     model = Model(model_body)
-    if HOLDOUT.exists():   # the real hold-out set, when it is available locally (it is not in the repository)
+    if HOLDOUT.exists():   # the real hold-out set, when it is available locally
         with open(HOLDOUT, newline="") as f:
             X = np.array([[float(r[c]) for c in model.columns] for r in csv.DictReader(f)])
     else:
@@ -65,7 +64,7 @@ def test_csv_row_ignores_other_columns_but_requires_all_features(model_body):
 
 
 def test_prediction_time(model_body):
-    """Issue 2.6: indicative time of one prediction, to compare with the 1 s limit of the SLA."""
+    """Indicative time of one prediction (model only), to compare with the 1 s limit of the SLA."""
     model = Model(model_body)
     features = dict(zip(model.columns, synthetic_cases(model_body, 1)[0][0]))
     t0 = time.perf_counter()

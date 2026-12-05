@@ -1,0 +1,5 @@
+# Everything needed to run the three services locally and their tests.
+-r auth/requirements.txt
+-r prediction/requirements.txt
+-r panels/requirements.txt
+pytest==9.1.1

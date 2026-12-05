@@ -12,6 +12,7 @@ from werkzeug.exceptions import HTTPException
 from common import storage
 from common.config import load_config
 from common.inference import InputError, Model
+from common.security import require_role
 
 from .metrics import Metrics
 
@@ -68,6 +69,12 @@ def create_app(overrides: dict | None = None) -> Flask:
         if model is None:
             return jsonify(status="not ready"), 503
         return jsonify(status="ready", model_version=model.version)
+
+    @app.get("/api/metrics")
+    @require_role("admin", api=True)
+    def metrics():
+        """Metrics of this replica against the SLA (the administrator's panel shows the same numbers)."""
+        return jsonify(app.extensions["metrics"].snapshot())
 
     @app.before_request
     def _start_timer():

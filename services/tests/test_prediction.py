@@ -1,14 +1,23 @@
-"""Issue 2.3: prediction and health endpoints; invalid input gives a clear 4xx, never a 500."""
+"""Prediction service: probes and /api/predict; invalid input gives a clear 4xx, never a 500."""
 import json
+from datetime import datetime, timedelta, timezone
 
+import jwt
 import pytest
 
-from .conftest import api_token, synthetic_cases
+from prediction.app import create_app as create_prediction
+
+from .conftest import api_token, config, synthetic_cases
 
 
 @pytest.fixture()
-def auth(client):
-    return api_token(client, "neuro1")
+def client(services):
+    return services.prediction.test_client()
+
+
+@pytest.fixture()
+def auth(services):
+    return api_token(services, "neuro1")
 
 
 @pytest.fixture()
@@ -28,8 +37,7 @@ def test_health_and_ready(client):
 
 
 def test_not_ready_without_model(tmp_path):
-    from app import create_app
-    app = create_app({"TESTING": True, "DATABASE_PATH": str(tmp_path / "x.db"), "MODEL_PATH": str(tmp_path / "missing.json")})
+    app = create_prediction(config(tmp_path, MODEL_PATH=str(tmp_path / "missing.json")))
     c = app.test_client()
     assert c.get("/health").status_code == 200      # alive
     assert c.get("/ready").status_code == 503       # but not able to serve
@@ -39,8 +47,27 @@ def test_predict(client, auth, features):
     r = post(client, auth, {"features": features})
     assert r.status_code == 200
     body = r.get_json()
-    assert set(body) == {"outcome", "label", "confidence", "model_version"}
+    assert set(body) == {"outcome", "label", "confidence", "prob_p", "model_version"}
     assert body["outcome"] in ("positive", "negative") and 0.5 <= body["confidence"] <= 1
+    assert body["confidence"] == pytest.approx(max(body["prob_p"], 1 - body["prob_p"]), abs=1e-4)
+
+
+def test_who_can_ask_for_a_prediction(services, client, features):
+    """The neurologist (API, load tests) and the panels service; nobody else."""
+    from common.security import create_service_token
+    with services.panels.test_request_context():
+        service = {"Authorization": "Bearer " + create_service_token("panels")}
+    assert post(client, service, {"features": features}).status_code == 200
+    assert post(client, api_token(services, "admin1"), {"features": features}).status_code == 403
+    assert post(client, {}, {"features": features}).status_code == 401
+
+
+def test_token_signed_with_another_key_is_rejected(client, features):
+    """A service started with a different SECRET_KEY cannot call this one."""
+    now = datetime.now(timezone.utc)
+    token = jwt.encode({"sub": "0", "username": "panels", "role": "service", "code": None, "iat": now,
+                        "exp": now + timedelta(minutes=5)}, "another-key-another-key-another-key", algorithm="HS256")
+    assert post(client, {"Authorization": "Bearer " + token}, {"features": features}).status_code == 401
 
 
 def test_integers_are_accepted_as_numbers(client, auth, features):
@@ -92,10 +119,10 @@ def test_too_large_body_gives_413(client, auth):
     assert post(client, auth, b"x" * (3 * 1024 * 1024)).status_code == 413
 
 
-def test_unexpected_error_is_a_generic_500(app, client, auth, features, monkeypatch):
+def test_unexpected_error_is_a_generic_500(services, client, auth, features, monkeypatch):
     """A bug must not leak details to the client."""
-    from app.inference import Model
+    from common.inference import Model
     monkeypatch.setattr(Model, "predict_one", lambda *a: 1 / 0)
-    app.config["PROPAGATE_EXCEPTIONS"] = False
+    services.prediction.config["PROPAGATE_EXCEPTIONS"] = False
     r = post(client, auth, {"features": features})
     assert r.status_code == 500 and r.get_json() == {"error": {"code": "internal_error", "message": "unexpected error"}}

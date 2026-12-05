@@ -30,7 +30,7 @@ The system receives the features extracted from the handwriting tasks performed 
 ```
 Secure-Cloud-Computing/
 ├── model/          # WP1 – model training
-├── app/            # WP2 – web app and inference API
+├── services/       # WP2/WP3 – access, prediction and panels services (see services/README.md)
 ├── docker/         # WP3 – containerization
 ├── k8s/            # WP4 – Kubernetes manifests
 ├── nginx/          # WP4 – NGINX configuration
@@ -41,7 +41,7 @@ Secure-Cloud-Computing/
 
 ## Getting started
 
-Instructions for running the application will be added at the end of development.
+To run the services locally, see [services/README.md](services/README.md).
 
 ## Team
 
