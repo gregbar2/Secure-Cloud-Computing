@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('web.neurologist') }}">← My patients</a></p>
+<h1>{{ patient.full_name }} <small><code>{{ patient.patient_code }}</code></small></h1>
+
+<h2>Send a new test</h2>
+<form method="post" enctype="multipart/form-data" class="stack narrow"
+      action="{{ url_for('web.submit_test', code=patient.patient_code) }}">
+  <label>CSV file with one row: the {{ n_features }} features of the test, named as in the DARWIN dataset
+    <input type="file" name="file" accept=".csv,text/csv" required></label>
+  <button type="submit">Send to the model</button>
+</form>
+
+<h2>Tests</h2>
+{% for t in tests %}
+<article class="card">
+  {% if t.classified %}
+  <p>
+    <span class="badge {{ t.outcome }}">{{ t.outcome }}</span>
+    confidence <strong>{{ "%.0f" | format(t.confidence * 100) }}%</strong>
+    · {{ t.created_at }} UTC · model {{ t.model_version }}
+  </p>
+  {% if t.confidence < low_confidence %}
+  <p class="note">Low confidence: the model is uncertain about this case.</p>
+  {% endif %}
+  {% if t.released_at %}
+  <p>Returned to the patient on {{ t.released_at }} UTC.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('web.release_test', test_id=t.id) }}">
+    <input type="hidden" name="code" value="{{ patient.patient_code }}">
+    <button type="submit">Return this result to the patient</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <p><strong>Saved, not classified yet</strong> · received {{ t.created_at }} UTC</p>
+  <p class="note">The data is stored. Reload this page to classify it.</p>
+  {% endif %}
+  {% if t.table %}
+  <details>
+    <summary>Measured features by task</summary>
+    <div class="scroll">
+    <table class="compact">
+      <thead><tr><th>Feature</th>{% for task in t.table.tasks %}<th>Task {{ task }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for name, values in t.table.rows %}
+        <tr><td>{{ name }}</td>{% for v in values %}<td class="num">{{ "%.4g" | format(v) if v is not none else "–" }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {% endif %}
+</article>
+{% else %}
+<p>No tests yet.</p>
+{% endfor %}
+{% endblock %}

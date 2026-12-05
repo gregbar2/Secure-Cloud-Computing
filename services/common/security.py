@@ -12,7 +12,7 @@ from flask import current_app, g, jsonify, redirect, render_template, request, u
 from werkzeug.security import check_password_hash, generate_password_hash
 
 COOKIE = "access_token"
-ROLES = ("patient", "neurologist", "admin")
+ROLES = ("patient", "neurologist", "admin", "service")   # "service": calls between services, never a user
 MIN_PASSWORD_LENGTH = 8
 
 hash_password = generate_password_hash
@@ -30,6 +30,15 @@ def create_token(user) -> str:
     claims = {"sub": str(user["id"]), "username": user["username"], "role": user["role"],
               "code": user["patient_code"], "iat": now,
               "exp": now + timedelta(minutes=current_app.config["TOKEN_TTL_MINUTES"])}
+    return jwt.encode(claims, current_app.config["SECRET_KEY"], algorithm="HS256")
+
+
+def create_service_token(service: str, minutes: int = 5) -> str:
+    """Short-lived token with which one service calls another (e.g. panels -> prediction).
+    No user account can have this role: the users table accepts only the three user roles."""
+    now = datetime.now(timezone.utc)
+    claims = {"sub": "0", "username": service, "role": "service", "code": None,
+              "iat": now, "exp": now + timedelta(minutes=minutes)}
     return jwt.encode(claims, current_app.config["SECRET_KEY"], algorithm="HS256")
 
 

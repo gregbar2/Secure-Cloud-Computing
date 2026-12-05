@@ -77,7 +77,7 @@ def create_app(overrides: dict | None = None) -> Flask:
         return jsonify(status="ready", model_version=model.version)
 
     @app.post("/api/predict")
-    @require_role("neurologist", api=True)
+    @require_role("neurologist", "service", api=True)
     def predict():
         if not request.is_json:
             return jsonify(error={"code": "unsupported_media_type", "message": "Content-Type must be application/json"}), 415
