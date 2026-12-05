@@ -25,6 +25,9 @@ def load_config() -> dict:
         # How often a replica checks whether the administrator activated a new model.
         "MODEL_REFRESH_SECONDS": float(os.environ.get("MODEL_REFRESH_SECONDS", "15")),
         "MAX_CONTENT_LENGTH": 2 * 1024 * 1024,   # uploads larger than 2 MB are rejected (413)
+        # Public addresses of the services, used for the redirects between them (WP3).
+        "AUTH_URL": os.environ.get("AUTH_URL", "http://127.0.0.1:8002"),
+        "PANELS_URL": os.environ.get("PANELS_URL", "http://127.0.0.1:8000"),
         # Address of the prediction service, called by the panels (WP3).
         "PREDICTION_URL": os.environ.get("PREDICTION_URL", "http://127.0.0.1:8001"),
         "PREDICTION_TIMEOUT_SECONDS": float(os.environ.get("PREDICTION_TIMEOUT_SECONDS", "3")),

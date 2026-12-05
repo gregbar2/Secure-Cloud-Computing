@@ -5,12 +5,12 @@ import sqlite3
 import urllib.error
 import urllib.request
 
-from flask import Blueprint, abort, current_app, flash, make_response, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 
 from common import storage
 from common.inference import InputError
-from common.security import (COOKIE, create_service_token, MIN_PASSWORD_LENGTH, create_token, current_user, hash_password,
-                       require_role, set_token_cookie, verify_password)
+from common.security import (MIN_PASSWORD_LENGTH, create_service_token, current_user, hash_password,
+                             require_role)
 
 from .app import get_model
 from .retrain import retrain
@@ -23,7 +23,7 @@ HOME = {"patient": "web.patient", "neurologist": "web.neurologist", "admin": "we
 
 @bp.app_context_processor
 def _inject_user():
-    return {"user": current_user()}
+    return {"user": current_user(), "logout_url": current_app.config["AUTH_URL"].rstrip("/") + "/logout"}
 
 
 def _audit(action: str, detail: str = "") -> None:
@@ -73,33 +73,13 @@ def _uploaded_file() -> bytes:
     return f.read()
 
 
-# ---------- login ----------
+# ---------- start page: login is done by the access service ----------
 @bp.get("/")
 def index():
     user = current_user()
-    return redirect(url_for(HOME[user["role"]]) if user else url_for("web.login"))
-
-
-@bp.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "GET":
-        return render_template("login.html")
-    username, password = request.form.get("username", ""), request.form.get("password", "")
-    db = storage.get_db()
-    user = storage.get_user_by_username(db, username)
-    if not verify_password(user["password_hash"] if user else None, password):
-        storage.audit(db, username[:64], "-", "login_failed", "web")
-        flash("Wrong username or password.", "error")
-        return render_template("login.html"), 401
-    storage.audit(db, user["username"], user["role"], "login", "web")
-    return set_token_cookie(redirect(url_for(HOME[user["role"]])), create_token(user))
-
-
-@bp.post("/logout")
-def logout():
-    response = make_response(redirect(url_for("web.login")))
-    response.delete_cookie(COOKIE)
-    return response
+    if user is None or user["role"] not in HOME:
+        return redirect(current_app.config["AUTH_URL"].rstrip("/") + "/login")
+    return redirect(url_for(HOME[user["role"]]))
 
 
 # ---------- patient: own tests, and only the outcome the neurologist returned ----------

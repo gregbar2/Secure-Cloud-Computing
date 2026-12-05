@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import jwt
-from flask import current_app, g, jsonify, redirect, render_template, request, url_for
+from flask import current_app, g, jsonify, redirect, render_template, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 COOKIE = "access_token"
@@ -71,7 +71,7 @@ def require_role(*roles, api: bool = False):
             if user is None:
                 if api:
                     return jsonify(error={"code": "unauthorized", "message": "authentication required"}), 401
-                return redirect(url_for("web.login"))
+                return redirect(current_app.config["AUTH_URL"].rstrip("/") + "/login")
             if user["role"] not in roles:
                 if api:
                     return jsonify(error={"code": "forbidden", "message": "your role cannot use this endpoint"}), 403

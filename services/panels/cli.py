@@ -1,29 +1,13 @@
-"""Commands for the first setup:  flask --app app create-user ...  /  load-training ..."""
+"""Commands of the panels service: load-training (first setup) and classify-pending (recovery)."""
 import click
 
 from .app import get_model
 
 from common import storage
 from common.inference import InputError
-from common.security import MIN_PASSWORD_LENGTH, hash_password
 
 
 def register_cli(app):
-    @app.cli.command("create-user")
-    @click.argument("role", type=click.Choice(["neurologist", "admin"]))
-    @click.argument("username")
-    @click.password_option()
-    def create_user(role, username, password):
-        """Create a neurologist or an administrator. Patients are registered by their neurologist."""
-        if len(password) < MIN_PASSWORD_LENGTH:
-            raise click.ClickException(f"the password must have at least {MIN_PASSWORD_LENGTH} characters")
-        db = storage.get_db()
-        if storage.get_user_by_username(db, username):
-            raise click.ClickException("this username already exists")
-        storage.create_user(db, username, hash_password(password), role)
-        storage.audit(db, "cli", "-", "user_created", f"{role} {username}")
-        click.echo(f"created {role} '{username}'")
-
     @app.cli.command("load-training")
     @click.argument("csv_path", type=click.Path(exists=True, dir_okay=False))
     def load_training(csv_path):

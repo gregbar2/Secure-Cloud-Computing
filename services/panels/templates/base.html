@@ -10,7 +10,7 @@
   <header>
     <strong>Handwriting screening</strong>
     {% if user %}
-    <form method="post" action="{{ url_for('web.logout') }}">
+    <form method="post" action="{{ logout_url }}">
       <span>{{ user.username }} · {{ user.role }}</span>
       <button type="submit" class="link">Log out</button>
     </form>
