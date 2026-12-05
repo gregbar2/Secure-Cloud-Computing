@@ -1,0 +1,28 @@
+"""Configuration: everything comes from environment variables (no secrets in the code or in the image)."""
+import os
+import secrets
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]   # services/common/config.py -> project root
+
+# Service Level Agreement targets (WP0)
+SLA_RESPONSE_TIME_S = 1.0      # 99th percentile
+SLA_RELIABILITY = 0.995        # share of requests served without server errors
+
+
+def load_config() -> dict:
+    secret = os.environ.get("SECRET_KEY")
+    return {
+        # Signs the access tokens. All replicas must share the same key.
+        # Without it a random key is generated: fine in local development only.
+        "SECRET_KEY": secret or secrets.token_hex(32),
+        "SECRET_KEY_IS_EPHEMERAL": secret is None,
+        "DATABASE_PATH": os.environ.get("DATABASE_PATH", str(ROOT / "instance" / "app.db")),
+        "MODEL_PATH": os.environ.get("MODEL_PATH", str(ROOT / "model" / "model.json")),
+        "TOKEN_TTL_MINUTES": int(os.environ.get("TOKEN_TTL_MINUTES", "60")),
+        # Set to 1 when the app is served over HTTPS (behind NGINX in WP4).
+        "COOKIE_SECURE": os.environ.get("COOKIE_SECURE", "0") == "1",
+        # How often a replica checks whether the administrator activated a new model.
+        "MODEL_REFRESH_SECONDS": float(os.environ.get("MODEL_REFRESH_SECONDS", "15")),
+        "MAX_CONTENT_LENGTH": 2 * 1024 * 1024,   # uploads larger than 2 MB are rejected (413)
+    }
