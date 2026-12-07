@@ -1,7 +1,6 @@
 """Web pages: login and the three panels (patient, neurologist, administrator)."""
 import json
 import logging
-import sqlite3
 import urllib.error
 import urllib.request
 
@@ -114,7 +113,7 @@ def create_patient():
         return redirect(url_for("web.neurologist"))
     try:
         code = storage.create_patient(storage.get_db(), full_name, username, hash_password(password), current_user()["id"])
-    except sqlite3.IntegrityError:
+    except storage.IntegrityError:
         flash("This username is already taken.", "error")
         return redirect(url_for("web.neurologist"))
     _audit("patient_created", code)   # the log carries the code, never the name

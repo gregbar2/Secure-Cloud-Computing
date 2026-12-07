@@ -17,7 +17,9 @@ def load_config() -> dict:
         # Without it a random key is generated: fine in local development only.
         "SECRET_KEY": secret or secrets.token_hex(32),
         "SECRET_KEY_IS_EPHEMERAL": secret is None,
-        "DATABASE_PATH": os.environ.get("DATABASE_PATH", str(ROOT / "instance" / "app.db")),
+        # Address of the PostgreSQL database, password included: postgresql://user:password@host:5432/name
+        # No default: a password must not be written in the code.
+        "DATABASE_URL": os.environ.get("DATABASE_URL"),
         "MODEL_PATH": os.environ.get("MODEL_PATH", str(ROOT / "model" / "model.json")),
         "TOKEN_TTL_MINUTES": int(os.environ.get("TOKEN_TTL_MINUTES", "60")),
         # Set to 1 when the app is served over HTTPS (behind NGINX in WP4).

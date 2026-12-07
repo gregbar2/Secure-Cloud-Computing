@@ -32,7 +32,7 @@ def get_model():
 
 def _register_first_model(app):
     """Version v1 comes from the file exported by WP1, if the database has no model yet."""
-    db = storage.connect(app.config["DATABASE_PATH"])
+    db = storage.connect(app.config["DATABASE_URL"])
     try:
         if storage.active_model_version(db) is None:
             try:
@@ -40,6 +40,8 @@ def _register_first_model(app):
                 storage.add_model(db, first.body, active=True,
                                   n_train=first.body.get("training_data", {}).get("n_subjects"),
                                   cv_accuracy=first.body.get("metrics", {}).get("cv_accuracy"))
+            except storage.IntegrityError:
+                log.info("the first model was registered by another replica")
             except (OSError, ValueError) as exc:
                 log.error("no model available: %s", exc)   # /ready answers 503 until there is one
     finally:
@@ -52,7 +54,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.config.update(overrides or {})
     app.extensions["model_cache"] = {"model": None, "checked": 0.0}
 
-    storage.init_db(app.config["DATABASE_PATH"])
+    storage.init_db(app.config["DATABASE_URL"])
     _register_first_model(app)
     with app.app_context():
         get_model()          # loaded once, at startup

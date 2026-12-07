@@ -1,4 +1,4 @@
-# Services (WP2, split for WP3)
+# Services (WP2, on PostgreSQL for WP3)
 
 The web app that serves the WP1 model (`model/model.json`), divided into three services that follow the
 blocks of the logical architecture. Each folder becomes one container image.
@@ -26,7 +26,8 @@ How the services talk to each other:
   token of role `service`. No user account can have that role.
 - A test is stored before it is classified. If the prediction service is down or refuses the call, the test
   stays stored and is classified when the neurologist reopens the patient page, or with `classify-pending`.
-- For now the three services share one SQLite file (see "Known limits").
+- The three services share one PostgreSQL database, reached through `DATABASE_URL`. Whichever starts first
+  creates the tables; the others wait for it and find them ready.
 
 ## Run it locally
 
@@ -57,7 +58,29 @@ python -m pip install -r services/requirements-dev.txt
 
 The `.venv` folder cannot be moved: if the project folder changes place, delete `.venv` and create it again.
 
-### 2. One key for all three services
+### 2. The database
+
+PostgreSQL runs in a container, from the official image. Choose a password and use it in both commands.
+
+```bash
+docker run -d --name scc-db \
+  -e POSTGRES_DB=scc -e POSTGRES_USER=scc -e POSTGRES_PASSWORD=<password> \
+  -p 127.0.0.1:5432:5432 -v scc-db-data:/var/lib/postgresql postgres:18.7
+```
+
+In every terminal, before starting a service or the tests (macOS / Linux, then Windows PowerShell):
+
+```bash
+export DATABASE_URL=postgresql://scc:<password>@127.0.0.1:5432/scc
+```
+
+```powershell
+$env:DATABASE_URL = "postgresql://scc:<password>@127.0.0.1:5432/scc"
+```
+
+`docker stop scc-db` and `docker start scc-db` stop and restart it; the data stay in the volume.
+
+### 3. One key for all three services
 
 Generate it once and use **the same value** in every terminal. With different keys the services reject
 each other's tokens (401) and tests stay waiting to be classified.
@@ -78,7 +101,7 @@ $env:SECRET_KEY = "<the key>"
 
 A running service does not see a key set after it started: stop it and start it again.
 
-### 3. Start the three services, one terminal each, from `services/`
+### 4. Start the three services, one terminal each, from `services/`
 
 ```bash
 python -m flask --app prediction.app:create_app run --port 8001
@@ -88,7 +111,7 @@ python -m flask --app panels.app:create_app run --port 8000
 
 Start the prediction service first: it registers the v1 model in the database.
 
-### 4. First setup, from `services/`
+### 5. First setup, from `services/`
 
 ```bash
 python -m flask --app auth.app:create_app create-user neurologist neuro1
@@ -99,7 +122,7 @@ python -m flask --app panels.app:create_app load-training ../model/dev_set.csv
 The password is asked twice and must have at least 8 characters. `load-training` loads the data the v1
 model was trained on: it is needed for retraining.
 
-### 5. Try it
+### 6. Try it
 
 Open <http://127.0.0.1:8000> (it sends you to the login page on port 8002).
 
@@ -113,7 +136,7 @@ Open <http://127.0.0.1:8000> (it sends you to the login page on port 8002).
 To see the recovery: stop the prediction service, upload a test (it is saved, not classified), start the
 prediction service again and reopen the patient page.
 
-The database is `instance/app.db`. Delete it to start again.
+To start again with an empty database: `docker rm -f scc-db`, `docker volume rm scc-db-data`, then step 2.
 
 ## Tests
 
@@ -123,7 +146,9 @@ From `services/`:
 python -m pytest tests -s
 ```
 
-68 tests with invented data. They build the three services on a temporary database; the panels call the
+68 tests with invented data. They need the database of step 2 running and `DATABASE_URL` set (or
+`TEST_DATABASE_URL`, to use another database). Each test works in a schema of its own, created before the
+test and dropped after it, so the tables of the application are not touched. The panels call the
 prediction service through its real API, and `test_services.py` also runs it on a real local port, including
 the cases of a service that is unreachable or started with another key. If `model/holdout_set.csv` exists,
 the comparison with scikit-learn also runs on the real hold-out set. `-s` prints the time of one prediction.
@@ -133,7 +158,7 @@ the comparison with scikit-learn also runs on the real hold-out set. `-s` prints
 | Variable | Default | Used by | Meaning |
 | --- | --- | --- | --- |
 | `SECRET_KEY` | random at each start | all | Signs and verifies the tokens. Must be set, and equal everywhere. |
-| `DATABASE_PATH` | `instance/app.db` | all | SQLite file, shared by the three services. |
+| `DATABASE_URL` | none, required | all | Address of the PostgreSQL database: `postgresql://user:password@host:5432/name`. |
 | `MODEL_PATH` | `model/model.json` | prediction | Model registered as v1 when the database has no model yet. |
 | `PREDICTION_URL` | `http://127.0.0.1:8001` | panels | Where the prediction service answers. |
 | `PREDICTION_TIMEOUT_SECONDS` | `3` | panels | After this time a classification counts as failed and the test stays waiting. |
@@ -145,8 +170,10 @@ the comparison with scikit-learn also runs on the real hold-out set. `-s` prints
 
 ## Known limits, to be handled in WP4
 
-- The three services share one SQLite file: it works on one machine (or one volume), not across replicas on
-  different nodes. The storage must become an external shared database (only `common/storage.py` talks to it).
+- The database is a single PostgreSQL instance. The redundant storage of WP0 (active-passive, synchronous
+  replication) is set up on the cluster.
+- Each request opens its own connection to the database. A connection pool is to be evaluated with the load
+  tests of WP5.
 - The metrics are per replica and in memory; the administrator's panel shows those of the panels replica
   that serves it. Availability and outages need an external monitor.
 - HTTPS, request limits per client and login throttling are left to NGINX. In front of NGINX the three

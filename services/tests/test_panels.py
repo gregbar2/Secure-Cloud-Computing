@@ -1,13 +1,13 @@
 """Panels service: roles, what each panel shows, and the test stored before it is classified."""
 import io
 import json
-import sqlite3
+import threading
 
 import pytest
 
 from common import storage
 
-from .conftest import PASSWORD, login, register_patient, send_test
+from .conftest import PASSWORD, database_url, login, register_patient, send_test
 
 
 # ---------- access ----------
@@ -106,9 +106,10 @@ def test_audit_log_is_append_only(services):
     with services.panels.app_context():
         db = storage.get_db()
         storage.audit(db, "x", "admin", "something")
-        for statement in ("UPDATE audit_log SET action = 'changed'", "DELETE FROM audit_log"):
-            with pytest.raises(sqlite3.IntegrityError):
+        for statement in ("UPDATE audit_log SET action = 'changed'", "DELETE FROM audit_log", "TRUNCATE audit_log"):
+            with pytest.raises(storage.IntegrityError):
                 db.execute(statement)
+        assert len(storage.list_audit(db)) >= 1                         # the entry is still there
 
 
 def test_security_headers(services):
@@ -146,18 +147,27 @@ def test_classify_pending_command(services, model_body):
     assert "classified 1 of 1 pending tests" in result.output
 
 
-def test_database_of_the_first_version_is_upgraded(tmp_path):
-    """A database created by the first version (result required on every test) keeps its data."""
-    path = str(tmp_path / "old.db")
-    db = sqlite3.connect(path)
-    db.executescript("""CREATE TABLE tests (id INTEGER PRIMARY KEY, patient_code TEXT NOT NULL, features TEXT NOT NULL,
-        prob_p REAL NOT NULL, label TEXT NOT NULL, model_version TEXT NOT NULL, created_at TEXT NOT NULL, released_at TEXT);
-        INSERT INTO tests VALUES (7, 'PT-1', '{}', 0.9, 'P', 'v1', '2026-11-28 10:00:00', NULL);""")
-    db.commit(); db.close()
-    storage.init_db(path)
-    db = storage.connect(path)
-    row = db.execute("SELECT * FROM tests").fetchone()
-    assert (row["id"], row["label"], row["classified_at"]) == (7, "P", "2026-11-28 10:00:00")
-    assert storage.add_test(db, "PT-1", {"a": 1.0}) == 8 and len(storage.pending_tests(db)) == 1
-    storage.init_db(path)                                               # running it again changes nothing
-    assert db.execute("SELECT COUNT(*) FROM tests").fetchone()[0] == 2
+def test_schema_is_created_once_by_services_starting_together(tmp_path):
+    """Several services (or replicas) create the schema at the same moment: none fails, no data is lost."""
+    url = database_url(tmp_path)
+    errors = []
+
+    def start():
+        try:
+            storage.init_db(url)
+        except Exception as exc:   # collected and checked below: an exception in a thread is not seen by pytest
+            errors.append(exc)
+
+    threads = [threading.Thread(target=start) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    db = storage.connect(url)
+    try:
+        assert storage.add_test(db, "PT-1", {"a": 1.0}) == 1
+        storage.init_db(url)                                            # running it again changes nothing
+        assert len(storage.pending_tests(db)) == 1
+    finally:
+        db.close()

@@ -1,16 +1,23 @@
 """Fixtures: the three services built on one temporary database and one shared key.
 
+The tests need a running PostgreSQL: its address is read from TEST_DATABASE_URL or, when that is not set,
+from DATABASE_URL, in the form postgresql://user:password@host:5432/name. Each test works in a schema of
+its own, created before the test and dropped after it, so the tables of the application are never touched.
+
 The panels call the prediction service through its real API (route, token, JSON body): in most tests
 the call goes to the prediction service's test client, so no network is needed. test_services.py also
 runs the prediction service on a real local port.
 """
 import csv
+import hashlib
 import io
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import psycopg
 import pytest
 
 from auth.app import create_app as create_auth
@@ -31,8 +38,36 @@ def model_body():
     return json.loads(MODEL_PATH.read_text(encoding="utf-8"))
 
 
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL")
+
+
+def schema_of(tmp_path) -> str:
+    """One schema per test: pytest gives every test its own tmp_path."""
+    return "test_" + hashlib.sha256(str(tmp_path).encode()).hexdigest()[:16]
+
+
+def database_url(tmp_path) -> str:
+    """The test database, with the schema of this test as the place where tables are created and read."""
+    separator = "&" if "?" in TEST_DATABASE_URL else "?"
+    return f"{TEST_DATABASE_URL}{separator}options=-csearch_path%3D{schema_of(tmp_path)}"
+
+
+@pytest.fixture(autouse=True)
+def database(tmp_path):
+    if not TEST_DATABASE_URL:
+        pytest.fail("set TEST_DATABASE_URL (or DATABASE_URL) to the address of a running PostgreSQL", pytrace=False)
+    schema = schema_of(tmp_path)
+    db = psycopg.connect(TEST_DATABASE_URL, autocommit=True)
+    db.execute(f"CREATE SCHEMA {schema}")
+    db.close()
+    yield
+    db = psycopg.connect(TEST_DATABASE_URL, autocommit=True)
+    db.execute(f"DROP SCHEMA {schema} CASCADE")
+    db.close()
+
+
 def config(tmp_path, **extra):
-    return {"TESTING": True, "DATABASE_PATH": str(tmp_path / "app.db"), "MODEL_PATH": str(MODEL_PATH),
+    return {"TESTING": True, "DATABASE_URL": database_url(tmp_path), "MODEL_PATH": str(MODEL_PATH),
             "SECRET_KEY": KEY, "MODEL_REFRESH_SECONDS": 0, **extra}
 
 

@@ -31,7 +31,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     if app.config.get("SECRET_KEY_IS_EPHEMERAL") and not app.config.get("TESTING"):
         log.warning("SECRET_KEY is not set: using a random key, logins end when the app restarts")
 
-    storage.init_db(app.config["DATABASE_PATH"])
+    storage.init_db(app.config["DATABASE_URL"])
     app.teardown_appcontext(storage.close_db)
 
     @app.context_processor
