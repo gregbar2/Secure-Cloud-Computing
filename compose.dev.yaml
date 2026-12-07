@@ -1,0 +1,7 @@
+# Development only: makes the database reachable from this computer (and from nowhere else),
+# to run the services or the tests outside the containers.
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d db
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

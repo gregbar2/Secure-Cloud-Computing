@@ -1,0 +1,10 @@
+# Nothing enters the build context except what the images need.
+*
+!services/auth
+!services/common
+!services/panels
+!services/prediction
+!model/model.json
+**/__pycache__
+**/*.pyc
+**/.DS_Store

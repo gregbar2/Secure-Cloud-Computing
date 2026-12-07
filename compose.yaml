@@ -1,0 +1,64 @@
+# The four containers of WP3: PostgreSQL and the three services.
+# From the repository root:   docker compose up -d --build
+# Passwords and keys are read from the file .env (see env.template), never written here.
+
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql        # the data survive when the container is recreated
+    healthcheck:                           # ready = it accepts connections, not just "started"
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # no "ports": only the other containers reach the database
+
+  prediction:
+    image: scc-prediction:1.0
+    build:
+      context: .
+      dockerfile: docker/prediction.Dockerfile
+    environment: &service-environment
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+      AUTH_URL: http://127.0.0.1:8002          # addresses the browser uses
+      PANELS_URL: http://127.0.0.1:8000
+      PREDICTION_URL: http://prediction:8001   # address the panels use, inside the network
+    depends_on:
+      db:
+        condition: service_healthy
+    # no "ports": only the panels reach the prediction service
+
+  auth:
+    image: scc-auth:1.0
+    build:
+      context: .
+      dockerfile: docker/auth.Dockerfile
+    environment: *service-environment
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  panels:
+    image: scc-panels:1.0
+    build:
+      context: .
+      dockerfile: docker/panels.Dockerfile
+    environment: *service-environment
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      prediction:
+        condition: service_healthy           # the prediction service registers the first model
+
+volumes:
+  db-data:
