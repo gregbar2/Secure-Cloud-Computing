@@ -1,15 +1,21 @@
 # Access service. Build from the repository root:
-#   docker build -f docker/auth.Dockerfile -t scc-auth:1.0 .
+#   docker build -f docker/auth.Dockerfile -t scc-auth:1.1 .
 FROM python:3.13-slim
 
 # No .pyc files in the image; log lines reach `docker logs` as soon as they are written.
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 
+# Security updates of the system packages released after the base image was built.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app/services
 
 # Libraries first: this layer is rebuilt only when requirements.txt changes.
+# pip is needed only to install them: once done it is removed, together with the libraries bundled
+# inside it, so the running image carries no package installer.
 COPY services/auth/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt \
+    && pip uninstall -y pip setuptools
 
 # Then the code: the part shared by the three services and this service alone.
 COPY services/common ./common

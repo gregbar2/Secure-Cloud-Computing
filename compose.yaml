@@ -19,7 +19,7 @@ services:
     # no "ports": only the other containers reach the database
 
   prediction:
-    image: scc-prediction:1.0
+    image: scc-prediction:1.1
     build:
       context: .
       dockerfile: docker/prediction.Dockerfile
@@ -35,7 +35,7 @@ services:
     # no "ports": only the panels reach the prediction service
 
   auth:
-    image: scc-auth:1.0
+    image: scc-auth:1.1
     build:
       context: .
       dockerfile: docker/auth.Dockerfile
@@ -47,7 +47,7 @@ services:
         condition: service_healthy
 
   panels:
-    image: scc-panels:1.0
+    image: scc-panels:1.1
     build:
       context: .
       dockerfile: docker/panels.Dockerfile
