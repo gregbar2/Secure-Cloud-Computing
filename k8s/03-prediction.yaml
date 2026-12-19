@@ -32,7 +32,7 @@ spec:
             - configMapRef: {name: scc-config}
           env:
             - name: DATABASE_URL
-              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@db:5432/$(POSTGRES_DB)
+              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@db-primary:5432/$(POSTGRES_DB)
           ports:
             - containerPort: 8001
           securityContext:
