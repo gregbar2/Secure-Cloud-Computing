@@ -7,3 +7,6 @@ instance/
 .env
 tls.key
 tls.crt
+misure/
+*.log
+prova-*.sh

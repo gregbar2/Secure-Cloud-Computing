@@ -1,0 +1,43 @@
+# PodDisruptionBudget: "di questo servizio deve restare sempre almeno 1 replica
+# in piedi, anche durante la manutenzione". Vale per le interruzioni volontarie
+# (kubectl drain, aggiornamento di un nodo); crash e guasti li gestiscono le
+# repliche e il self-healing. Il db non ha un PDB: non distingue primario e standby.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: auth
+  namespace: scc
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: auth}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: panels
+  namespace: scc
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: panels}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: prediction
+  namespace: scc
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: prediction}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: nginx
+  namespace: scc
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: nginx}

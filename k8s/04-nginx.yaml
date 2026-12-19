@@ -82,7 +82,8 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: nginx
-          image: nginxinc/nginx-unprivileged:stable-alpine
+          image: scc-nginx:1.0
+          imagePullPolicy: Never
           ports:
             - containerPort: 8080
             - containerPort: 8443

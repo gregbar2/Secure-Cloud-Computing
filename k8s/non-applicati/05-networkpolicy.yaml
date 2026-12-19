@@ -1,0 +1,108 @@
+# NetworkPolicy del namespace scc (WP0.1, minaccia "Lateral movement").
+# Principio: tutto il traffico in ingresso ai Pod e' bloccato, poi si aprono
+# solo i percorsi che l'app usa davvero. Le regole riguardano l'ingresso:
+# l'uscita resta libera, cosi' la risoluzione dei nomi (DNS) continua a funzionare.
+
+# 1. Blocco di default: nessun Pod del namespace accetta connessioni.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: scc
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# 2. NGINX e' l'unico punto d'ingresso: accetta connessioni da chiunque,
+#    ma solo sulle sue porte HTTP e HTTPS (quelle del container, non del Service).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nginx-from-anywhere
+  namespace: scc
+spec:
+  podSelector:
+    matchLabels: {app: nginx}
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: 8443}
+---
+# 3. auth: solo da NGINX (login e logout passano tutti da li').
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: auth-from-nginx
+  namespace: scc
+spec:
+  podSelector:
+    matchLabels: {app: auth}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: nginx}
+      ports:
+        - {protocol: TCP, port: 8002}
+---
+# 4. panels: solo da NGINX.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: panels-from-nginx
+  namespace: scc
+spec:
+  podSelector:
+    matchLabels: {app: panels}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: nginx}
+      ports:
+        - {protocol: TCP, port: 8000}
+---
+# 5. prediction: da NGINX (/api/predict, usato dallo stress test)
+#    e da panels (classificazione dei test caricati dal neurologo).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prediction-from-nginx-and-panels
+  namespace: scc
+spec:
+  podSelector:
+    matchLabels: {app: prediction}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: nginx}
+        - podSelector:
+            matchLabels: {app: panels}
+      ports:
+        - {protocol: TCP, port: 8001}
+---
+# 6. db: solo dai tre servizi e dall'altro Pod del db
+#    (lo standby db-1 si collega al primario db-0 per la replica).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-from-services
+  namespace: scc
+spec:
+  podSelector:
+    matchLabels: {app: db}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: auth}
+        - podSelector:
+            matchLabels: {app: panels}
+        - podSelector:
+            matchLabels: {app: prediction}
+        - podSelector:
+            matchLabels: {app: db}
+      ports:
+        - {protocol: TCP, port: 5432}
