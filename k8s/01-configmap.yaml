@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scc-config
+data:
+  AUTH_URL: "https://localhost"
+  PANELS_URL: "https://localhost"
+  PREDICTION_URL: "http://prediction:8001"
