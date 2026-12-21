@@ -76,11 +76,12 @@ def test_patient_sees_only_own_tests(services, model_body):
     assert b"No tests yet" in page and code_a.encode() not in page
 
 
-def test_invalid_upload_is_reported_not_crashed(services):
+def test_invalid_upload_is_reported_not_crashed(services, model_body):
     neuro, code = register_patient(services)
     r = neuro.post(f"/neurologist/patients/{code}/tests", data={"file": (io.BytesIO(b"a,b\n1,2\n"), "t.csv")},
                    content_type="multipart/form-data", follow_redirects=True)
-    assert r.status_code == 200 and b"expected exactly the 90 features" in r.data
+    n = len(model_body["input_columns"])                                  # 198 with the 11 tasks of WP1
+    assert r.status_code == 200 and f"expected exactly the {n} features".encode() in r.data
     r = neuro.post(f"/neurologist/patients/{code}/tests", data={}, follow_redirects=True)
     assert r.status_code == 200 and b"choose a CSV file" in r.data
 
@@ -127,7 +128,7 @@ def test_prediction_service_down_keeps_the_test_and_recovers_it(services, model_
     with services.panels.app_context():
         db = storage.get_db()
         (pending,) = storage.pending_tests(db)                         # patient code and features are stored
-        assert len(json.loads(pending["features"])) == 90
+        assert len(json.loads(pending["features"])) == len(model_body["input_columns"])
         assert storage.release_test(db, pending["id"], 1) is False     # nothing to return to the patient yet
     assert b"awaiting review" in login(services, "mrossi").get("/patient").data
 
