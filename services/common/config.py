@@ -20,6 +20,9 @@ def load_config() -> dict:
         # Address of the PostgreSQL database, password included: postgresql://user:password@host:5432/name
         # No default: a password must not be written in the code.
         "DATABASE_URL": os.environ.get("DATABASE_URL"),
+        # 1: the service creates the tables at startup (WP3, tests). 0: the tables already exist,
+        # created by the db-setup Job, and the service connects with a user that cannot create them (WP4).
+        "DB_INIT": os.environ.get("DB_INIT", "1") == "1",
         "MODEL_PATH": os.environ.get("MODEL_PATH", str(ROOT / "model" / "model.json")),
         "TOKEN_TTL_MINUTES": int(os.environ.get("TOKEN_TTL_MINUTES", "60")),
         # Set to 1 when the app is served over HTTPS (behind NGINX in WP4).

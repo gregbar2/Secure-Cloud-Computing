@@ -25,14 +25,19 @@ spec:
             matchLabels: {app: panels}
       containers:
         - name: panels
-          image: scc-panels:1.1
+          image: scc-panels:1.2
           imagePullPolicy: Never
           envFrom:
-            - secretRef: {name: scc-secrets}
             - configMapRef: {name: scc-config}
           env:
+            - name: SECRET_KEY
+              valueFrom: {secretKeyRef: {name: scc-secrets, key: SECRET_KEY}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: scc-secrets, key: SCC_PANELS_PASSWORD}}
+            - name: DB_INIT
+              value: "0"
             - name: DATABASE_URL
-              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@db-primary:5432/$(POSTGRES_DB)
+              value: postgresql://scc_panels:$(DB_PASSWORD)@db-primary:5432/scc
           ports:
             - containerPort: 8000
           securityContext:

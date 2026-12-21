@@ -45,7 +45,8 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.extensions["metrics"] = Metrics()
     app.extensions["model_cache"] = {"model": None, "checked": 0.0}
 
-    storage.init_db(app.config["DATABASE_URL"])
+    if app.config["DB_INIT"]:
+        storage.init_db(app.config["DATABASE_URL"])
     app.teardown_appcontext(storage.close_db)
 
     from .cli import register_cli

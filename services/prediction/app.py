@@ -54,8 +54,9 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.config.update(overrides or {})
     app.extensions["model_cache"] = {"model": None, "checked": 0.0}
 
-    storage.init_db(app.config["DATABASE_URL"])
-    _register_first_model(app)
+    if app.config["DB_INIT"]:
+        storage.init_db(app.config["DATABASE_URL"])
+        _register_first_model(app)
     with app.app_context():
         get_model()          # loaded once, at startup
         storage.close_db()

@@ -1,0 +1,98 @@
+# Prepara il database per gli utenti separati (sezione 5.2).
+# Gira una volta, con il proprietario del database, dopo che db-0 è pronto e prima dei servizi.
+#   1. initContainer "schema": crea tabelle e trigger e registra il modello v1 (stesso codice dei servizi).
+#   2. container "grants": crea scc_auth, scc_panels, scc_prediction e dà a ciascuno solo i permessi che usa.
+# Si può rilanciare senza danni: tutto è "se non esiste" e le GRANT si riassegnano da zero.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-grants
+data:
+  grants.sql: |
+    \set ON_ERROR_STOP on
+
+    -- utenti di login, uno per servizio (creati solo se mancano)
+    SELECT 'CREATE ROLE scc_auth LOGIN'       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'scc_auth') \gexec
+    SELECT 'CREATE ROLE scc_panels LOGIN'     WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'scc_panels') \gexec
+    SELECT 'CREATE ROLE scc_prediction LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'scc_prediction') \gexec
+
+    -- password prese dal Secret (passate da psql come variabili)
+    ALTER ROLE scc_auth       PASSWORD :'pw_auth';
+    ALTER ROLE scc_panels     PASSWORD :'pw_panels';
+    ALTER ROLE scc_prediction PASSWORD :'pw_prediction';
+
+    -- si riparte da zero, così rilanciare il Job non lascia permessi vecchi
+    REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM scc_auth, scc_panels, scc_prediction;
+    REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM scc_auth, scc_panels, scc_prediction;
+
+    -- auth: login e creazione account, scrive nel log
+    GRANT SELECT, INSERT ON users     TO scc_auth;
+    GRANT INSERT         ON audit_log TO scc_auth;
+
+    -- prediction: legge solo il modello attivo
+    GRANT SELECT ON models TO scc_prediction;
+
+    -- panels: pazienti, test, retraining e attivazione dei modelli, log
+    GRANT INSERT ON users TO scc_panels;
+    GRANT SELECT, INSERT, UPDATE ON patient_identity, tests, models, training_cases, batch_evaluations TO scc_panels;
+    GRANT SELECT, INSERT ON audit_log TO scc_panels;
+
+    -- gli id delle tabelle sono generati da sequenze: chi inserisce deve poterle usare
+    GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO scc_auth, scc_panels;
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-setup
+spec:
+  backoffLimit: 4
+  template:
+    metadata:
+      labels: {app: db-setup}
+    spec:
+      restartPolicy: OnFailure
+      initContainers:
+        - name: schema
+          image: scc-prediction:1.2
+          imagePullPolicy: Never
+          command: ["python", "-c", "from prediction.app import create_app; create_app(); print('schema e modello v1 pronti')"]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: scc-secrets, key: POSTGRES_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgresql://scc:$(POSTGRES_PASSWORD)@db-primary:5432/scc
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+      containers:
+        - name: grants
+          image: postgres:18.7
+          command: ["sh", "-c"]
+          args:
+            - >-
+              psql -h db-primary -U scc -d scc
+              -v pw_auth="$SCC_AUTH_PASSWORD"
+              -v pw_panels="$SCC_PANELS_PASSWORD"
+              -v pw_prediction="$SCC_PREDICTION_PASSWORD"
+              -f /sql/grants.sql && echo "utenti e permessi pronti"
+          env:
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: scc-secrets, key: POSTGRES_PASSWORD}}
+            - name: SCC_AUTH_PASSWORD
+              valueFrom: {secretKeyRef: {name: scc-secrets, key: SCC_AUTH_PASSWORD}}
+            - name: SCC_PANELS_PASSWORD
+              valueFrom: {secretKeyRef: {name: scc-secrets, key: SCC_PANELS_PASSWORD}}
+            - name: SCC_PREDICTION_PASSWORD
+              valueFrom: {secretKeyRef: {name: scc-secrets, key: SCC_PREDICTION_PASSWORD}}
+          volumeMounts:
+            - {name: sql, mountPath: /sql}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+      volumes:
+        - name: sql
+          configMap: {name: db-grants}
