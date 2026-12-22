@@ -11,7 +11,7 @@
     <strong>Handwriting screening</strong>
     {% if user %}
     <form method="post" action="{{ logout_url }}">
-      <span>{{ user.username }} · {{ user.role }}</span>
+      <span>{{ user.username }} · {{ user.role | role_label }}</span>
       <button type="submit" class="link">Log out</button>
     </form>
     {% endif %}

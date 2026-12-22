@@ -2,7 +2,7 @@
 {% block title %}My tests{% endblock %}
 {% block content %}
 <h1>My tests</h1>
-<p>Your patient code is <code>{{ code }}</code>. Results appear here after your neurologist has reviewed them.</p>
+<p>Your patient code is <code>{{ code }}</code>. Results appear here after your doctor has reviewed them.</p>
 {% if tests %}
 <table>
   <thead><tr><th>Date (UTC)</th><th>Handwriting tasks</th><th>Result</th></tr></thead>
@@ -16,7 +16,7 @@
   {% endfor %}
   </tbody>
 </table>
-<p class="note">The result is a screening indication, not a diagnosis. Your neurologist will discuss it with you.</p>
+<p class="note">The result is a screening indication, not a diagnosis. Your doctor will discuss it with you.</p>
 {% else %}
 <p>No tests yet.</p>
 {% endif %}

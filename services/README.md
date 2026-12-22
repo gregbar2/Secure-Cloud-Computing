@@ -7,15 +7,15 @@ blocks of the logical architecture. Each folder becomes one container image.
 | --- | --- | --- | --- |
 | Access | `auth/` | 8002 | Login and logout (pages and `/api/login`), issues the tokens, creates the first users |
 | Prediction | `prediction/` | 8001 | `/api/predict`: classifies the features of one subject. Owns the model: registers `model.json` as v1 |
-| Panels | `panels/` | 8000 | Patient, neurologist and administrator pages; retraining; `/api/metrics` |
+| Panels | `panels/` | 8000 | Patient, doctor and administrator pages; retraining; `/api/metrics` |
 
 `common/` holds the code the three share (configuration, tokens, database, model reading) and goes into
 every image.
 
 | Role | What they can do |
 | --- | --- |
-| Patient | See their own tests and, once the neurologist has returned it, the outcome only (positive / negative). |
-| Neurologist | Register patients, upload a test, see outcome, confidence and the features of their own patients, return a result to the patient. |
+| Patient | See their own tests and, once the doctor has returned it, the outcome only (positive / negative). |
+| Doctor (role `neurologist`) | Register patients, upload a test, see outcome, confidence and the features of their own patients, return a result to the patient. |
 | Administrator | See the service status against the SLA, retrain the model, put a version in service, read the operations log. Never sees identities. |
 
 How the services talk to each other:
@@ -25,7 +25,7 @@ How the services talk to each other:
 - The panels ask the prediction service for every classification (`POST /api/predict`), with a short-lived
   token of role `service`. No user account can have that role.
 - A test is stored before it is classified. If the prediction service is down or refuses the call, the test
-  stays stored and is classified when the neurologist reopens the patient page, or with `classify-pending`.
+  stays stored and is classified when the doctor reopens the patient page, or with `classify-pending`.
 - The three services share one PostgreSQL database, reached through `DATABASE_URL`. Whichever starts first
   creates the tables; the others wait for it and find them ready.
 
@@ -114,7 +114,7 @@ Start the prediction service first: it registers the v1 model in the database.
 ### 5. First setup, from `services/`
 
 ```bash
-python -m flask --app auth.app:create_app create-user neurologist neuro1
+python -m flask --app auth.app:create_app create-user neurologist neuro1   # a doctor
 python -m flask --app auth.app:create_app create-user admin admin1
 python -m flask --app panels.app:create_app load-training ../model/dev_set.csv
 ```

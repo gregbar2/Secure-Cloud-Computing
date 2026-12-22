@@ -12,7 +12,7 @@ from werkzeug.exceptions import HTTPException
 from common import storage
 from common.config import load_config
 from common.inference import InputError, Model
-from common.security import require_role
+from common.security import require_role, role_label
 
 from .metrics import Metrics
 
@@ -35,6 +35,7 @@ def get_model():
 
 def create_app(overrides: dict | None = None) -> Flask:
     app = Flask(__name__)
+    app.jinja_env.filters["role_label"] = role_label   # "neurologist" is shown as "doctor"
     app.config.update(load_config())
     app.config.update(overrides or {})
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict",

@@ -12,7 +12,7 @@ from werkzeug.exceptions import HTTPException
 from common import storage
 from common.config import load_config
 from common.security import (COOKIE, MIN_PASSWORD_LENGTH, create_token, current_user, hash_password,
-                             set_token_cookie, verify_password)
+                             role_label, set_token_cookie, verify_password)
 
 log = logging.getLogger("auth")
 HOME = {"patient": "/patient", "neurologist": "/neurologist", "admin": "/admin"}   # pages of the panels service
@@ -24,6 +24,7 @@ def _home_of(role: str) -> str:
 
 def create_app(overrides: dict | None = None) -> Flask:
     app = Flask(__name__)
+    app.jinja_env.filters["role_label"] = role_label   # "neurologist" is shown as "doctor"
     app.config.update(load_config())
     app.config.update(overrides or {})
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict",
@@ -103,7 +104,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     @click.argument("username")
     @click.password_option()
     def create_user(role, username, password):
-        """Create a neurologist or an administrator. Patients are registered by their neurologist."""
+        """Create a doctor (role: neurologist) or an administrator. Patients are registered by their doctor."""
         if len(password) < MIN_PASSWORD_LENGTH:
             raise click.ClickException(f"the password must have at least {MIN_PASSWORD_LENGTH} characters")
         db = storage.get_db()

@@ -90,7 +90,7 @@
   <thead><tr><th>Time (UTC)</th><th>User</th><th>Role</th><th>Action</th><th>Detail</th></tr></thead>
   <tbody>
   {% for a in audit %}
-    <tr><td>{{ a.ts }}</td><td>{{ a.actor }}</td><td>{{ a.role }}</td><td>{{ a.action }}</td><td>{{ a.detail }}</td></tr>
+    <tr><td>{{ a.ts }}</td><td>{{ a.actor }}</td><td>{{ a.role | role_label }}</td><td>{{ a.action }}</td><td>{{ a.detail }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

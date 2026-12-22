@@ -39,6 +39,15 @@ def test_logout_button_points_to_the_access_service(services):
     assert (services.panels.config["AUTH_URL"] + "/logout").encode() in page
 
 
+def test_the_role_neurologist_is_shown_as_doctor(services):
+    """Internally the role stays "neurologist"; the pages say "doctor" (general practitioner)."""
+    page = login(services, "neuro1").get("/neurologist").data
+    assert "neuro1 · doctor".encode() in page and b"neurologist" not in page.lower().replace(b"/neurologist", b"")
+    register_patient(services)
+    page = login(services, "mrossi").get("/patient").data
+    assert b"your doctor" in page.lower() and b"neurologist" not in page.lower()
+
+
 # ---------- neurologist and patient ----------
 def test_full_flow(services, model_body):
     neuro, code = register_patient(services)

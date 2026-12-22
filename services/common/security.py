@@ -14,6 +14,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 COOKIE = "access_token"
 ROLES = ("patient", "neurologist", "admin", "service")   # "service": calls between services, never a user
 MIN_PASSWORD_LENGTH = 8
+# How each role is shown in the pages. The internal name stays "neurologist" (database, routes,
+# tokens); users see "doctor", the general practitioner who follows the patient.
+ROLE_LABELS = {"patient": "patient", "neurologist": "doctor", "admin": "admin", "service": "service"}
+
+
+def role_label(role) -> str:
+    return ROLE_LABELS.get(role, role)
 
 hash_password = generate_password_hash
 # Compared against when the username does not exist, so that a failed login takes the same time
