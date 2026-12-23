@@ -28,6 +28,12 @@ data:
       proxy_set_header X-Forwarded-Proto $scheme;
       proxy_connect_timeout 2s;
       proxy_read_timeout 30s;
+      proxy_http_version 1.1;
+      proxy_set_header Connection "";
+
+      upstream auth_up       { server auth:8002;       keepalive 64; }
+      upstream prediction_up { server prediction:8001; keepalive 64; }
+      upstream panels_up     { server panels:8000;     keepalive 64; }
 
       server {
         listen 8080;
@@ -41,17 +47,17 @@ data:
         ssl_certificate_key /etc/nginx/tls/tls.key;
         ssl_protocols TLSv1.2 TLSv1.3;
 
-        location = /login     { limit_req zone=login burst=10 nodelay; proxy_pass http://auth:8002; }
-        location = /api/login { limit_req zone=login burst=10 nodelay; proxy_pass http://auth:8002; }
-        location = /logout    { proxy_pass http://auth:8002; }
-        location = /api/predict { proxy_pass http://prediction:8001; }
+        location = /login     { limit_req zone=login burst=10 nodelay; proxy_pass http://auth_up; }
+        location = /api/login { limit_req zone=login burst=10 nodelay; proxy_pass http://auth_up; }
+        location = /logout    { proxy_pass http://auth_up; }
+        location = /api/predict { proxy_pass http://prediction_up; }
         location /static/ {
-          proxy_pass http://panels:8000;
-          proxy_intercept_errors on;
-          error_page 404 = @auth_static;
+         proxy_pass http://panels_up;
+         proxy_intercept_errors on;
+         error_page 404 = @auth_static;
         }
-        location @auth_static { proxy_pass http://auth:8002; }
-        location / { proxy_pass http://panels:8000; }
+        location @auth_static { proxy_pass http://auth_up; }
+        location / { proxy_pass http://panels_up; }
       }
     }
 ---
