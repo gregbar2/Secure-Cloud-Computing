@@ -1,0 +1,13 @@
+conn  req/s mediana (min-max)   errori% max   p99 delle corse
+  10     480.9 (475.9-490.7)       0.00      263.03ms, 267.13ms, 268.71ms
+  50     399.7 (396.9-404.6)       0.00      383.74ms, 386.51ms, 393.16ms
+ 100     401.0 (387.8-406.5)       0.01      770.05ms, 785.40ms, 734.81ms
+ 200     459.3 (456.3-461.4)       2.08      1.39s, 1.37s, 1.46s
+ 400     483.9 (482.1-1120.1)      34.72      1.80s, 1.99s, 2.00s
+
+Picco CPU per pod (m)
+c=10: panels-67896f7f58-ftjns=707, panels-67896f7f58-hmc6m=579, db-0=501, prediction-7c4885c565-7cw5m=178, prediction-7c4885c565-fkbxr=153
+c=50: db-0=501, panels-67896f7f58-ftjns=414, panels-67896f7f58-hmc6m=413, prediction-7c4885c565-7cw5m=145, prediction-7c4885c565-fkbxr=126
+c=100: db-0=502, panels-67896f7f58-hmc6m=412, panels-67896f7f58-ftjns=411, prediction-7c4885c565-7cw5m=182, prediction-7c4885c565-fkbxr=119
+c=200: panels-67896f7f58-ftjns=815, panels-67896f7f58-hmc6m=809, db-0=502, prediction-7c4885c565-7cw5m=200, prediction-7c4885c565-fkbxr=157
+c=400: prediction-7c4885c565-7cw5m=887, panels-67896f7f58-hmc6m=818, panels-67896f7f58-ftjns=810, prediction-7c4885c565-fkbxr=694, db-0=502

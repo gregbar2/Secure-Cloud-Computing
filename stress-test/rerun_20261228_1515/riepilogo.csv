@@ -1,0 +1,6 @@
+file,req_s,p50,p99,errori_%
+A_mix_R166_run4.txt,166.00,8.96ms,164.35ms,0.02
+A_mix_R415_run5.txt,404.56,3.27s,16.11s,0.00
+A_mix_R830_run6.txt,406.33,1.28m,2.72m,0.00
+A_mix_R83_run2.txt,83.00,22.96ms,170.75ms,0.36
+A_mix_R83_run3.txt,82.98,28.67ms,196.10ms,0.35

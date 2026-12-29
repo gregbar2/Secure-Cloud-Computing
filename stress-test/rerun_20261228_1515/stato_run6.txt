@@ -1,0 +1,29 @@
+errori netlink kindnet:
+0
+NAME                          READY   STATUS      RESTARTS      AGE
+auth-5b548c59cc-qssxp         1/1     Running     1 (53m ago)   23h
+auth-5b548c59cc-xbprd         1/1     Running     1 (53m ago)   23h
+db-0                          1/1     Running     1 (53m ago)   23h
+db-1                          1/1     Running     1 (53m ago)   23h
+db-setup-hg8pf                0/1     Completed   0             23h
+nginx-6ffc444846-bmgrr        1/1     Running     3 (52m ago)   23h
+nginx-6ffc444846-c7zxs        1/1     Running     3 (52m ago)   23h
+panels-67896f7f58-ftjns       1/1     Running     5 (53m ago)   23h
+panels-67896f7f58-hmc6m       1/1     Running     5 (53m ago)   23h
+prediction-7c4885c565-7cw5m   1/1     Running     3 (52m ago)   23h
+prediction-7c4885c565-fkbxr   1/1     Running     3 (52m ago)   23h
+NAME                          CPU(cores)   MEMORY(bytes)   
+auth-5b548c59cc-qssxp         7m           71Mi            
+auth-5b548c59cc-xbprd         17m          88Mi            
+db-0                          500m         79Mi            
+db-1                          4m           71Mi            
+nginx-6ffc444846-bmgrr        23m          8Mi             
+nginx-6ffc444846-c7zxs        36m          8Mi             
+panels-67896f7f58-ftjns       401m         76Mi            
+panels-67896f7f58-hmc6m       398m         104Mi           
+prediction-7c4885c565-7cw5m   137m         67Mi            
+prediction-7c4885c565-fkbxr   70m          65Mi            
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+desktop-control-plane   107m         1%       1219Mi          10%         
+desktop-worker          784m         7%       705Mi           5%          
+desktop-worker2         963m         9%       841Mi           7%          

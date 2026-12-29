@@ -1,0 +1,20 @@
+Mon Dec 28 15:15:27 CET 2026
+commit: c0b05f9
+Docker: CPU=10 MEM=12584898560
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/auth         2/2     2            2           22h
+deployment.apps/nginx        2/2     2            2           22h
+deployment.apps/panels       2/2     2            2           22h
+deployment.apps/prediction   2/2     2            2           22h
+
+NAME                                             REFERENCE               TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/auth         Deployment/auth         cpu: 2%/60%   2         6         2          22h
+horizontalpodautoscaler.autoscaling/prediction   Deployment/prediction   cpu: 0%/70%   2         6         2          22h
+
+NAME                                                               POD-SELECTOR     AGE
+networkpolicy.networking.k8s.io/auth-from-nginx                    app=auth         20h
+networkpolicy.networking.k8s.io/db-from-services                   app=db           20h
+networkpolicy.networking.k8s.io/default-deny-ingress               <none>           20h
+networkpolicy.networking.k8s.io/nginx-from-anywhere                app=nginx        20h
+networkpolicy.networking.k8s.io/panels-from-nginx                  app=panels       20h
+networkpolicy.networking.k8s.io/prediction-from-nginx-and-panels   app=prediction   20h

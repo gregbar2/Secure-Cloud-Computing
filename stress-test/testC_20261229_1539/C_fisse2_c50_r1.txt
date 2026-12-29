@@ -1,0 +1,15 @@
+Running 5m test @ https://192.168.1.133:8443
+  4 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    25.19ms   39.44ms 377.56ms   96.01%
+    Req/Sec   663.11    102.94     0.90k    91.67%
+  Latency Distribution
+     50%   17.68ms
+     75%   23.26ms
+     90%   28.86ms
+     99%  266.61ms
+  768588 requests in 5.00m, 227.22MB read
+  Non-2xx or 3xx responses: 1
+Requests/sec:   2561.11
+Transfer/sec:    775.32KB
+HTTP 502: 1

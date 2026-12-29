@@ -1,0 +1,15 @@
+configurazione conn rip   req/s    p99       errori%  repliche max  1o aumento(s)  al max(s)  ritorno a 2(s)  pronte al max(s)
+fisse2          200   1   2668.4  195.12ms    0.00             2              -          -               -                 -
+fisse2           50   1   2561.1  266.61ms    0.00             2              -          -               -                 -
+fisse6          200   1   5219.7  118.06ms    0.01             6              -          -               -                 -
+fisse6           50   1   4128.0  248.58ms    0.00             6              -          -               -                 -
+hpa             200   1   4377.8  156.26ms    0.00             6             28         28             150                38
+hpa              50   1   3793.4  256.48ms    0.00             6             32         32             150                32
+
+Picco CPU per pod (m)
+C_fisse2_c200_r1: prediction-7c4885c565-7cw5m=1000, prediction-7c4885c565-fkbxr=1000, nginx-6ffc444846-c7zxs=199, nginx-6ffc444846-bmgrr=175, db-0=11, auth-5b548c59cc-xbprd=6, db-1=6, auth-5b548c59cc-qssxp=2
+C_fisse2_c50_r1: prediction-7c4885c565-7cw5m=1001, prediction-7c4885c565-fkbxr=1000, nginx-6ffc444846-c7zxs=217, nginx-6ffc444846-bmgrr=183, db-0=9, db-1=7, auth-5b548c59cc-qssxp=5, auth-5b548c59cc-xbprd=2
+C_fisse6_c200_r1: prediction-7c4885c565-fkbxr=890, prediction-7c4885c565-hgnv9=888, prediction-7c4885c565-7cw5m=887, prediction-7c4885c565-z8kc9=881, prediction-7c4885c565-snzjd=875, prediction-7c4885c565-xh5n8=867, nginx-6ffc444846-bmgrr=364, nginx-6ffc444846-c7zxs=350
+C_fisse6_c50_r1: prediction-7c4885c565-xh5n8=924, prediction-7c4885c565-fkbxr=914, prediction-7c4885c565-7cw5m=913, prediction-7c4885c565-z8kc9=903, prediction-7c4885c565-snzjd=879, prediction-7c4885c565-hgnv9=814, nginx-6ffc444846-c7zxs=352, nginx-6ffc444846-bmgrr=347
+C_hpa_c200_r1: prediction-7c4885c565-7cw5m=1000, prediction-7c4885c565-fkbxr=1000, prediction-7c4885c565-hqhtq=883, prediction-7c4885c565-htcbw=879, prediction-7c4885c565-msrhh=877, prediction-7c4885c565-vdwwn=871, nginx-6ffc444846-bmgrr=366, nginx-6ffc444846-c7zxs=351
+C_hpa_c50_r1: prediction-7c4885c565-fkbxr=1000, prediction-7c4885c565-7cw5m=993, prediction-7c4885c565-j29c5=888, prediction-7c4885c565-6wzn6=887, prediction-7c4885c565-z9dbz=856, prediction-7c4885c565-9v5zr=843, nginx-6ffc444846-bmgrr=360, nginx-6ffc444846-c7zxs=352

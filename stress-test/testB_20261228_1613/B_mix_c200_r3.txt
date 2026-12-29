@@ -1,0 +1,15 @@
+Running 2m test @ https://192.168.1.111:8443
+  4 threads and 200 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   488.22ms  465.54ms   1.98s    30.50%
+    Req/Sec   115.12     62.11   560.00     69.09%
+  Latency Distribution
+     50%  551.97ms
+     75%  977.69ms
+     90%    1.08s 
+     99%    1.46s 
+  55124 requests in 2.00m, 43.12MB read
+  Socket errors: connect 243, read 0, write 0, timeout 456
+  Non-2xx or 3xx responses: 446
+Requests/sec:    459.26
+Transfer/sec:    367.84KB

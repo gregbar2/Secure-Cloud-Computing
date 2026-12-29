@@ -6,8 +6,14 @@ local payload = f:read("*a")
 f:close()
 
 local pool = {}
+local threads = {}
+
+function setup(thread)
+  threads[#threads + 1] = thread
+end
 
 function init(args)
+  codes = {}  -- globale: letta da done() con thread:get
   local bearer = "Bearer " .. token
   local req = {
     predict = wrk.format("POST", "/api/predict",
@@ -31,4 +37,20 @@ end
 
 function request()
   return pool[math.random(#pool)]
+end
+
+function response(status)
+  if status >= 400 then codes[status] = (codes[status] or 0) + 1 end
+end
+
+function done()
+  local total = {}
+  for _, thread in ipairs(threads) do
+    for status, n in pairs(thread:get("codes")) do
+      total[status] = (total[status] or 0) + n
+    end
+  end
+  for status, n in pairs(total) do
+    io.write(string.format("HTTP %d: %d\n", status, n))
+  end
 end

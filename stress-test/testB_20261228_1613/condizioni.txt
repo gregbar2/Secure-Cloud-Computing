@@ -1,0 +1,28 @@
+Mon Dec 28 16:13:51 CET 2026
+commit: c0b05f9
+scenario: mix
+Docker: CPU=10 MEM=12584898560
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/auth         2/2     2            2           23h
+deployment.apps/nginx        2/2     2            2           23h
+deployment.apps/panels       2/2     2            2           23h
+deployment.apps/prediction   2/2     2            2           23h
+
+NAME                                                               POD-SELECTOR     AGE
+networkpolicy.networking.k8s.io/auth-from-nginx                    app=auth         21h
+networkpolicy.networking.k8s.io/db-from-services                   app=db           21h
+networkpolicy.networking.k8s.io/default-deny-ingress               <none>           21h
+networkpolicy.networking.k8s.io/nginx-from-anywhere                app=nginx        21h
+networkpolicy.networking.k8s.io/panels-from-nginx                  app=panels       21h
+networkpolicy.networking.k8s.io/prediction-from-nginx-and-panels   app=prediction   21h
+auth-5b548c59cc-qssxp {"limits":{"cpu":"500m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}
+auth-5b548c59cc-xbprd {"limits":{"cpu":"500m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}
+db-0 {"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"100m","memory":"256Mi"}}
+db-1 {"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"100m","memory":"256Mi"}}
+db-setup-hg8pf {}
+nginx-6ffc444846-bmgrr {"limits":{"cpu":"1","memory":"128Mi"},"requests":{"cpu":"100m","memory":"64Mi"}}
+nginx-6ffc444846-c7zxs {"limits":{"cpu":"1","memory":"128Mi"},"requests":{"cpu":"100m","memory":"64Mi"}}
+panels-67896f7f58-ftjns {"limits":{"cpu":"1","memory":"512Mi"},"requests":{"cpu":"200m","memory":"256Mi"}}
+panels-67896f7f58-hmc6m {"limits":{"cpu":"1","memory":"512Mi"},"requests":{"cpu":"200m","memory":"256Mi"}}
+prediction-7c4885c565-7cw5m {"limits":{"cpu":"1","memory":"512Mi"},"requests":{"cpu":"200m","memory":"256Mi"}}
+prediction-7c4885c565-fkbxr {"limits":{"cpu":"1","memory":"512Mi"},"requests":{"cpu":"200m","memory":"256Mi"}}

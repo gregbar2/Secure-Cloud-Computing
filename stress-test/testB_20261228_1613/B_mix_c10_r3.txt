@@ -1,0 +1,13 @@
+Running 2m test @ https://192.168.1.111:8443
+  4 threads and 10 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    25.67ms   42.44ms 423.36ms   94.19%
+    Req/Sec   123.87     36.33   270.00     75.21%
+  Latency Distribution
+     50%    9.75ms
+     75%   30.28ms
+     90%   57.68ms
+     99%  267.13ms
+  57118 requests in 2.00m, 45.34MB read
+Requests/sec:    475.89
+Transfer/sec:    386.85KB
